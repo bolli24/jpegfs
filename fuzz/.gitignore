@@ -1,4 +1,8 @@
 target
 corpus
+corpus_old
 artifacts
 coverage
+logs
+logs_old
+

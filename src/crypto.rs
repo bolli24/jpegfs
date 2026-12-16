@@ -7,6 +7,8 @@ use chacha20poly1305::aead::{Aead, Payload};
 use chacha20poly1305::{ChaCha20Poly1305, KeyInit, Nonce};
 use hkdf::Hkdf;
 use hmac::{Hmac, Mac};
+use rand::TryRng;
+use rand::rngs::{SysError, SysRng};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
@@ -63,6 +65,8 @@ pub enum CryptoError {
 	PayloadTooLarge,
 	#[error("unsupported embedding strategy id {id}")]
 	UnsupportedEmbeddingStrategy { id: u8 },
+	#[error("OS random number generator failed: {0}")]
+	Rng(SysError),
 }
 
 /// Derives a deterministic 32-byte salt from the DC coefficients which are never
@@ -142,7 +146,8 @@ pub fn write_encrypted_with_key(
 	embedding_strategy_id: EmbeddingStrategyId,
 ) -> Result<Vec<u8>, CryptoError> {
 	let data_len = u32::try_from(plaintext.len()).map_err(|_| CryptoError::PayloadTooLarge)?;
-	let nonce_data: [u8; 12] = rand::random();
+	let mut nonce_data = [0u8; 12];
+	SysRng.try_fill_bytes(&mut nonce_data).map_err(CryptoError::Rng)?;
 
 	let cipher = ChaCha20Poly1305::new(key.into());
 

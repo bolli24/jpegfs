@@ -9,7 +9,7 @@ use crate::{
 };
 use arrayvec::ArrayVec;
 use rand::seq::SliceRandom;
-use rand::{Rng, RngExt, SeedableRng, rngs::StdRng};
+use rand::{Rng, RngExt, SeedableRng, rngs::ChaCha12Rng};
 use sha2::{Digest, Sha256};
 
 const MATRIX_PERMUTATION_SEED_LABEL: &[u8] = b"jpegfs matrix permutation v1";
@@ -46,12 +46,12 @@ impl MatrixMode {
 pub struct MatrixStrategy(pub MatrixMode, pub [u8; 32]);
 
 impl MatrixStrategy {
-	fn rng(&self, label: &[u8]) -> StdRng {
+	fn rng(&self, label: &[u8]) -> ChaCha12Rng {
 		let mut hasher = Sha256::new();
 		hasher.update(label);
 		hasher.update(self.1);
 		hasher.update([self.0.k as u8]);
-		StdRng::from_seed(hasher.finalize().into())
+		ChaCha12Rng::from_seed(hasher.finalize().into())
 	}
 }
 
@@ -295,7 +295,7 @@ fn balanced_matrix_flip<T: Rng>(coeff: i16, rng: &mut T) -> i16 {
 mod test {
 	use super::{balanced_matrix_flip, matrix_bit};
 	use crate::{jpeg_file::JpegSession, strategy::EmbeddingStrategyId};
-	use rand::{SeedableRng, rngs::StdRng};
+	use rand::{SeedableRng, rngs::ChaCha12Rng};
 
 	#[test]
 	fn matrix_strategy_read_write_roundtrip() {
@@ -338,7 +338,7 @@ mod test {
 
 	#[test]
 	fn matrix_balanced_flip_never_creates_zero_and_flips_bit() {
-		let mut rng = StdRng::seed_from_u64(1234);
+		let mut rng = ChaCha12Rng::seed_from_u64(1234);
 
 		for coeff in i16::MIN..=i16::MAX {
 			if coeff == 0 {

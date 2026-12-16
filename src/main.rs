@@ -905,8 +905,14 @@ fn fnv(base_seed: u64, bytes: &[u8]) -> u64 {
 	base_seed ^ path_hash
 }
 
+/// Hashes the path with `/` separators so the seed is the same on Windows and Unix.
 fn file_seed(base_seed: u64, path: &Path) -> u64 {
-	fnv(base_seed, path.to_string_lossy().as_bytes())
+	let normalized = path
+		.components()
+		.map(|component| component.as_os_str().to_string_lossy())
+		.collect::<Vec<_>>()
+		.join("/");
+	fnv(base_seed, normalized.as_bytes())
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -956,8 +962,8 @@ fn simulate_one(
 		.with_context(|| format!("failed to open JPEG session for {}", input_path.display()))?;
 
 	let mut rng = match file_seed {
-		Some(s) => rand::rngs::StdRng::seed_from_u64(s),
-		None => rand::rngs::StdRng::from_rng(&mut rand::rng()),
+		Some(s) => rand::rngs::ChaCha12Rng::seed_from_u64(s),
+		None => rand::make_rng::<rand::rngs::ChaCha12Rng>(),
 	};
 	let mut embedding_key = [0u8; 32];
 	rng.fill_bytes(&mut embedding_key);

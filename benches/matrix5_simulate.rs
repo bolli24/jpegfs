@@ -29,7 +29,7 @@ fn encode_random_payload(jpeg_bytes: Vec<u8>, random_bytes: &[u8]) -> Vec<u8> {
 
 fn bench_matrix5_simulate(c: &mut Criterion) {
 	let payload_len = payload_embed_len();
-	let mut rng = rand::rngs::StdRng::seed_from_u64(0);
+	let mut rng = rand::rngs::ChaCha12Rng::seed_from_u64(0);
 	let mut payload = vec![0u8; payload_len];
 	rng.fill_bytes(&mut payload);
 

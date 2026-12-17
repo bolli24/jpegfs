@@ -104,6 +104,8 @@ enum CliCommand {
 		iterations: usize,
 		#[arg(long, default_value_t = 1, help = "Number of embeds per iteration")]
 		iteration_size: usize,
+		#[arg(short, long, help = "Print a line for every written file")]
+		verbose: bool,
 	},
 	#[command(name = "block_stat", about = "Print embeddable coefficient statistics for one JPEG")]
 	BlockStat {
@@ -187,13 +189,22 @@ fn main() -> anyhow::Result<()> {
 		strategy,
 		iterations,
 		iteration_size,
+		verbose,
 	} = cli_args.command
 	{
 		let iterations = SimulateIterations {
 			count: iterations,
 			size: iteration_size,
 		};
-		return run_simulate(&input_dir, &output_dir, skip_existing, seed, strategy, iterations);
+		return run_simulate(
+			&input_dir,
+			&output_dir,
+			skip_existing,
+			seed,
+			strategy,
+			iterations,
+			verbose,
+		);
 	}
 	if let CliCommand::BlockStat { input_file, strategy } = cli_args.command {
 		return run_block_stat(&input_file, strategy);
@@ -822,6 +833,7 @@ fn run_simulate(
 	seed: Option<u64>,
 	strategy: EmbeddingStrategyId,
 	iterations: SimulateIterations,
+	verbose: bool,
 ) -> anyhow::Result<()> {
 	anyhow::ensure!(
 		iterations.count == 0 || iterations.size > 0,
@@ -870,7 +882,11 @@ fn run_simulate(
 	let results: Vec<anyhow::Result<()>> = if threads == 1 {
 		jpeg_paths
 			.iter()
-			.map(|input_path| simulate_one(input_path, input_dir, output_dir, &pb, seed, strategy, iterations))
+			.map(|input_path| {
+				simulate_one(
+					input_path, input_dir, output_dir, &pb, seed, strategy, iterations, verbose,
+				)
+			})
 			.collect()
 	} else {
 		let pool = rayon::ThreadPoolBuilder::new()
@@ -880,7 +896,11 @@ fn run_simulate(
 		pool.install(|| {
 			jpeg_paths
 				.par_iter()
-				.map(|input_path| simulate_one(input_path, input_dir, output_dir, &pb, seed, strategy, iterations))
+				.map(|input_path| {
+					simulate_one(
+						input_path, input_dir, output_dir, &pb, seed, strategy, iterations, verbose,
+					)
+				})
 				.collect()
 		})
 	};
@@ -949,6 +969,7 @@ fn simulate_one(
 	seed: Option<u64>,
 	strategy: EmbeddingStrategyId,
 	iterations: SimulateIterations,
+	verbose: bool,
 ) -> anyhow::Result<()> {
 	let rel = input_path
 		.strip_prefix(input_dir)
@@ -1006,12 +1027,14 @@ fn simulate_one(
 		std::fs::write(&output_path, &output_bytes)
 			.with_context(|| format!("failed to write {}", output_path.display()))?;
 
-		pb.println(format!(
-			"Simulated '{}' -> '{}' ({}KiB)",
-			input_path.display(),
-			output_path.display(),
-			output_bytes.len() / 1024
-		));
+		if verbose {
+			pb.println(format!(
+				"Simulated '{}' -> '{}' ({}KiB)",
+				input_path.display(),
+				output_path.display(),
+				output_bytes.len() / 1024
+			));
+		}
 		pb.inc(1);
 	}
 	Ok(())
@@ -1367,6 +1390,7 @@ mod tests {
 			None,
 			EmbeddingStrategyId::Lsb,
 			SimulateIterations::SINGLE,
+			false,
 		);
 		assert!(result.is_err(), "expected an error for a truncated JPEG, got Ok");
 	}

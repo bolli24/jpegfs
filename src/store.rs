@@ -246,7 +246,7 @@ where
 		Ok((removed, remap))
 	}
 
-	#[cfg(test)]
+	#[cfg(all(test, unix))]
 	pub(crate) fn test_set_slot_length(&mut self, slot: StoreSlot, length: u32) {
 		assert!(
 			slot.into_raw() < self.header.active_slots,

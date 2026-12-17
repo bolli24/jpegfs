@@ -17,7 +17,9 @@ use std::time::Instant;
 #[cfg(unix)]
 use fuser::{Config as FuseConfig, MountOption, spawn_mount};
 use indicatif::{ProgressBar, ProgressStyle};
-use log::{error, info, warn};
+use log::warn;
+#[cfg(unix)]
+use log::{error, info};
 use rayon::ThreadPool;
 use rayon::prelude::*;
 
@@ -924,6 +926,7 @@ struct SimulateIterations {
 }
 
 impl SimulateIterations {
+	#[allow(dead_code)]
 	pub const SINGLE: Self = Self { count: 0, size: 1 };
 }
 

@@ -971,7 +971,7 @@ impl Pager {
 		}
 	}
 
-	#[cfg(test)]
+	#[cfg(all(test, unix))]
 	pub(crate) fn test_corrupt_dir_entry_slot_length(&mut self, inode: INodeNo, name: &OsStr, length: u32) -> bool {
 		let Some(page_indices) = self.dir_entries.get(&inode) else {
 			return false;

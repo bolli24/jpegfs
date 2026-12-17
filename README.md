@@ -59,15 +59,18 @@ By default jpegfs uses all available hardware threads to decode and encode jpeg 
 
 ## Fuzzing
 
-`cargo fuzz` needs a nightly rust toolchain. Use `x86_64-unknown-linux-gnu` as the fuzz target.
+`cargo fuzz` needs a nightly rust toolchain. Fuzzing is pinned to `nightly-2026-12-17` by `fuzz/rust-toolchain.toml`,
+which rustup only picks up when commands are run from inside `fuzz/`. Use `x86_64-unknown-linux-gnu` as the fuzz target.
 
 Setup (one-time):
 
 ```bash
-rustup toolchain install nightly
+cd fuzz
+rustup toolchain install
+cargo install cargo-fuzz
 ```
 
-Run:
+Run (from `fuzz/`):
 
 ```bash
 cargo fuzz run --target x86_64-unknown-linux-gnu filesystem_state_machine
@@ -78,6 +81,8 @@ Quick smoke run (60 seconds):
 ```bash
 cargo fuzz run --target x86_64-unknown-linux-gnu filesystem_state_machine -- -max_total_time=60
 ```
+
+`fuzz/fuzz-all.sh` and `fuzz/cmin-all.sh` change into `fuzz/` themselves and can be started from anywhere.
 
 Available fuzz targets:
 
